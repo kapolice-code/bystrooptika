@@ -111,3 +111,4 @@ npm run lint         # ESLint
 npm run db:push      # применить схему Prisma
 npm run db:generate  # сгенерировать клиент Prisma
 ```
+# bystrooptika
