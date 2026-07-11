@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderType {
+  OWN_FRAME
+  OUR_FRAME
+  MARKETPLACE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  AWAITING_FRAME
+  IN_PRODUCTION
+  SHIPPED_BACK
+  COMPLETED
+  CANCELLED
+}
+
+enum DeliveryProvider {
+  CDEK
+  YANDEX
+  POCHTA
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  passwordHash String
+  name         String?
+  email        String?
+  isAdmin      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([phone])
+}
+
+model Order {
+  id               String           @id @default(cuid())
+  orderType        OrderType
+  status           OrderStatus      @default(PENDING_PAYMENT)
+
+  phone            String
+  phoneVerified    Boolean          @default(false)
+  email            String?
+
+  lensId           String
+  lensName         String
+  variantId        String?
+  variantName      String?
+  optionIds        Json             @default("[]")
+  frameId          String?
+  promoCode        String?
+
+  prescriptionOd   Json?
+  prescriptionOs   Json?
+  pd               String?
+  photoUrl         String?
+
+  marketplaceUrl   String?
+
+  city             String?
+  deliveryProvider DeliveryProvider?
+  pickupPointId    String?
+  pickupPointName  String?
+  trackingToLab    String?
+  trackingFromLab  String?
+
+  lensPrice        Int
+  optionsPrice     Int
+  framePrice       Int              @default(0)
+  deliveryPrice    Int
+  serviceFee       Int
+  discount         Int              @default(0)
+  total            Int
+
+  paymentId        String?
+  paidAt           DateTime?
+
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([phone])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PromoCodeUsage {
+  id        String   @id @default(cuid())
+  code      String
+  orderId   String
+  phone     String
+  usedAt    DateTime @default(now())
+
+  @@index([code])
+}
+
+model LensCategory {
+  id          String   @id
+  sortOrder   Int      @default(0)
+  title       String
+  subtitle    String   @default("")
+  description String   @default("")
+  color       String   @default("#0891b2")
+  bgColor     String   @default("#ecfeff")
+  lensTint    String?
+  iconName    String   @default("Circle")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lenses      Lens[]
+}
+
+model Lens {
+  id               String        @id
+  categoryId       String
+  category         LensCategory  @relation(fields: [categoryId], references: [id])
+  sortOrder        Int           @default(0)
+  name             String
+  technicalName    String        @default("")
+  manufacturer     String        @default("")
+  description      String        @default("")
+  shortDescription String        @default("")
+  index            Float         @default(1.5)
+  maxAstigmatism   String        @default("")
+  requiresPhoto    Boolean       @default(false)
+  features         Json          @default("[]")
+  active           Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  variants         LensVariant[]
+
+  @@index([categoryId])
+  @@index([active])
+}
+
+model LensVariant {
+  id        String   @id @default(cuid())
+  lensId    String
+  lens      Lens     @relation(fields: [lensId], references: [id], onDelete: Cascade)
+  name      String
+  price     Int
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lensId])
+}
