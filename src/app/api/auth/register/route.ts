@@ -14,6 +14,9 @@ const schema = z.object({
     .pipe(z.string().regex(phoneRegex, "Некорректный телефон")),
   password: z.string().min(6, "Минимум 6 символов").max(200),
   name: z.string().max(100).optional(),
+  consentGiven: z.literal(true, {
+    errorMap: () => ({ message: "Требуется согласие на обработку данных" }),
+  }),
 });
 
 export async function POST(request: Request) {
@@ -60,6 +63,8 @@ export async function POST(request: Request) {
       phone: parsed.data.phone,
       passwordHash,
       name: parsed.data.name,
+      consentGiven: true,
+      consentDate: new Date(),
     },
   });
 

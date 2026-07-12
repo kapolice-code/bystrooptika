@@ -11,6 +11,7 @@ import {
   PRIVACY_CONSENT_CHANGED_EVENT,
   type PrivacyConsentChoice,
 } from "@/lib/privacy-consent";
+import { SITE_NAME } from "@/lib/site-config";
 
 function ConsentDialog({
   onAccept,
@@ -38,7 +39,7 @@ function ConsentDialog({
         </h2>
         <div className="privacy-consent__text">
           <p>
-            Сайт <strong>Быстрооптика</strong> обрабатывает персональные данные для оформления
+            Сайт <strong>{SITE_NAME}</strong> обрабатывает персональные данные для оформления
             заказов на установку линз, доставки и отслеживания статуса. Без вашего согласия
             мы не можем предоставить сервис.
           </p>
@@ -99,7 +100,7 @@ function BlockedScreen({ onAccept }: { onAccept: () => void }) {
         </h2>
         <div className="privacy-consent__text">
           <p>
-            Вы отклонили обработку персональных данных. Для работы сервиса Быстрооптика
+            Вы отклонили обработку персональных данных. Для работы сервиса {SITE_NAME}
             (оформление заказов, SMS-подтверждение, доставка, личный кабинет) такое согласие
             необходимо по закону о персональных данных (152-ФЗ).
           </p>

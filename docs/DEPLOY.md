@@ -123,7 +123,7 @@ git status
 git init
 git add .
 git status          # ещё раз убедитесь — нет .env и dev.db
-git commit -m "Первый коммит: сайт Быстрооптика"
+git commit -m "Первый коммит: сайт Миг Оптика"
 ```
 
 ### 3. Создайте репозиторий на GitHub

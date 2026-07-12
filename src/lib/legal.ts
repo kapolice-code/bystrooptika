@@ -1,4 +1,5 @@
 import { CONTACTS } from "@/lib/contacts";
+import { SITE_NAME } from "@/lib/site-config";
 
 /** Юридические реквизиты оператора — отредактируйте перед публикацией */
 export const LEGAL = {
@@ -8,5 +9,5 @@ export const LEGAL = {
   privacyEmail: "privacy@bystrooptika.ru",
   address: CONTACTS.addressFull,
   phone: CONTACTS.phoneDisplay,
-  siteName: "Быстрооптика",
+  siteName: SITE_NAME,
 } as const;

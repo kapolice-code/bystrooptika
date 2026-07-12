@@ -83,7 +83,7 @@ export default async function AdminOrdersPage({
         {status && <input type="hidden" name="status" value={status} />}
       </form>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="admin-filters">
         {statusFilters.map((f) => {
           const active = (status ?? "all") === f.id;
           const count =
@@ -96,11 +96,7 @@ export default async function AdminOrdersPage({
             <Link
               key={f.id}
               href={href}
-              className="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: active ? "#0f172a" : "#f1f5f9",
-                color: active ? "#fff" : "#475569",
-              }}
+              className={`admin-filter${active ? " admin-filter--active" : ""}`}
             >
               {f.label} ({count})
             </Link>

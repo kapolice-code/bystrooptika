@@ -1,9 +1,9 @@
-import { getCatalog } from "@/lib/catalog";
-import { LensesCatalogPage } from "@/components/LensesCatalogPage";
+import { getCatalogItems } from "@/lib/lens-catalog-items";
+import { LensCatalogPageClient } from "@/components/LensCatalogGrid";
 
 export const dynamic = "force-dynamic";
 
 export default async function LensesPage() {
-  const catalog = await getCatalog();
-  return <LensesCatalogPage catalog={catalog} />;
+  const items = await getCatalogItems();
+  return <LensCatalogPageClient items={items} />;
 }

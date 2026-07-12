@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Glasses, UserRound } from "lucide-react";
 import { getUserSessionFromCookies } from "@/lib/user-session";
+import { SITE_NAME_PARTS } from "@/lib/site-config";
+import { AskQuestionMenu } from "@/components/AskQuestionMenu";
 
 const NAV = [
   { href: "/lenses", label: "Каталог линз" },
@@ -18,7 +20,8 @@ export async function Header() {
             <Glasses size={20} />
           </div>
           <span className="site-logo__text">
-            Быстро<span className="site-logo__accent">оптика</span>
+            {SITE_NAME_PARTS.first}
+            <span className="site-logo__accent">{SITE_NAME_PARTS.second}</span>
           </span>
         </Link>
 
@@ -47,6 +50,7 @@ export async function Header() {
           <Link href="/order" className="site-nav__btn">
             Заказать
           </Link>
+          <AskQuestionMenu />
         </nav>
       </div>
     </header>

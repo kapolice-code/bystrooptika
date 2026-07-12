@@ -34,6 +34,17 @@ export async function POST(request: Request) {
   const rawPhone = String(form.get("phone") ?? "");
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim();
+  const consent = form.get("consent") === "on";
+
+  if (!consent) {
+    return NextResponse.redirect(
+      new URL(
+        "/login?mode=register&error=" +
+          encodeURIComponent("Необходимо согласие на обработку персональных данных"),
+        request.url,
+      ),
+    );
+  }
 
   const e164 = toE164(extractRuNumber(rawPhone));
   if (!e164) {
@@ -68,7 +79,13 @@ export async function POST(request: Request) {
 
   const passwordHash = await hashPassword(password);
   const user = await prisma.user.create({
-    data: { phone: e164, passwordHash, name: name || undefined },
+    data: {
+      phone: e164,
+      passwordHash,
+      name: name || undefined,
+      consentGiven: true,
+      consentDate: new Date(),
+    },
   });
 
   const isAdmin = ownerIsAdmin(user.phone);

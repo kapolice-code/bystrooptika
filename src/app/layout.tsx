@@ -4,13 +4,13 @@ import { Footer } from "@/components/Footer";
 import { CallCta } from "@/components/CallCta";
 import { PrivacyConsent } from "@/components/PrivacyConsent";
 import { getSiteCss } from "@/lib/get-site-css";
+import { SITE_NAME } from "@/lib/site-config";
 import "./tailwind.css";
 import "./site.css";
 
 export const metadata: Metadata = {
-  title: "Быстрооптика — сервис по установке линз в вашу или нашу оправу",
-  description:
-    "Быстрооптика — сервис по установке линз в вашу или нашу оправу. Доставка по России, СДЭК · Яндекс · Почта.",
+  title: `${SITE_NAME} — сервис по установке линз в вашу или нашу оправу`,
+  description: `${SITE_NAME} — сервис по установке линз в вашу или нашу оправу. Доставка по России, СДЭК · Яндекс · Почта.`,
 };
 
 export default function RootLayout({

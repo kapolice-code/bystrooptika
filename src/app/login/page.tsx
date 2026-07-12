@@ -142,6 +142,17 @@ export default async function LoginPage({ searchParams }: Props) {
 
             {error && <p className="login-error">{error}</p>}
 
+            <label className="login-checkbox">
+              <input type="checkbox" name="consent" required />
+              <span>
+                Я согласен(на) с{" "}
+                <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+                  Политикой конфиденциальности
+                </Link>{" "}
+                и даю согласие на обработку моих персональных данных
+              </span>
+            </label>
+
             <button type="submit" className="login-submit">
               Зарегистрироваться
             </button>

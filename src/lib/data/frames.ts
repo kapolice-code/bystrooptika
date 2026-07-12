@@ -1,3 +1,5 @@
+import { SITE_NAME } from "@/lib/site-config";
+
 export type Frame = {
   id: string;
   name: string;
@@ -13,7 +15,7 @@ export const FRAMES: Frame[] = [
   {
     id: "frame-classic-01",
     name: "Classic Round",
-    brand: "Быстрооптика",
+    brand: SITE_NAME,
     price: 2900,
     material: "Ацетат",
     color: "Чёрный",
@@ -23,7 +25,7 @@ export const FRAMES: Frame[] = [
   {
     id: "frame-modern-02",
     name: "Modern Square",
-    brand: "Быстрооптика",
+    brand: SITE_NAME,
     price: 3500,
     material: "Титан",
     color: "Серебро",
@@ -33,7 +35,7 @@ export const FRAMES: Frame[] = [
   {
     id: "frame-sport-03",
     name: "Sport Flex",
-    brand: "Быстрооптика",
+    brand: SITE_NAME,
     price: 2200,
     material: "TR90",
     color: "Синий",
@@ -43,7 +45,7 @@ export const FRAMES: Frame[] = [
   {
     id: "frame-elegant-04",
     name: "Elegant Cat",
-    brand: "Быстрооптика",
+    brand: SITE_NAME,
     price: 4200,
     material: "Ацетат",
     color: "Красный",

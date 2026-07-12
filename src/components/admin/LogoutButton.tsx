@@ -14,11 +14,8 @@ export function LogoutButton() {
     router.refresh();
   }
   return (
-    <button
-      onClick={logout}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-muted hover:text-ink hover:border-slate-300 transition-colors"
-    >
-      <LogOut className="h-4 w-4" /> Выйти
+    <button type="button" onClick={logout} className="admin-logout">
+      <LogOut size={16} /> Выйти
     </button>
   );
 }

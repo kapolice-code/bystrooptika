@@ -1,5 +1,5 @@
 import { getOptionById, LENS_OPTIONS } from "./data/lenses";
-import { getFrameById } from "./data/frames";
+import { getFrameById } from "./frames";
 import { validatePromo } from "./promo";
 import {
   getDefaultVariant,
@@ -38,8 +38,8 @@ export function calculatePriceSync(params: {
   }, 0);
 
   const framePrice =
-    params.orderType === "our-frame" && params.frameId
-      ? (params.framePrice ?? getFrameById(params.frameId)?.price ?? 0)
+    params.orderType === "our-frame"
+      ? (params.framePrice ?? 0)
       : 0;
 
   const subtotal = lensPrice + optionsPrice + framePrice;
@@ -78,12 +78,19 @@ export async function calculatePrice(params: {
     throw new Error("Вариант линзы не найден");
   }
 
+  let framePrice = 0;
+  if (params.orderType === "our-frame" && params.frameId) {
+    const frame = await getFrameById(params.frameId);
+    framePrice = frame?.price ?? 0;
+  }
+
   const breakdown = calculatePriceSync({
     variantPrice: variant.price,
     optionIds: params.optionIds,
     frameId: params.frameId,
     promoCode: params.promoCode,
     orderType: params.orderType,
+    framePrice,
   });
 
   return {

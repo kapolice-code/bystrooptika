@@ -29,15 +29,23 @@ enum DeliveryProvider {
   POCHTA
 }
 
+enum FrameType {
+  RIM
+  RIMLESS
+  HALF_RIM
+}
+
 model User {
-  id           String   @id @default(cuid())
-  phone        String   @unique
+  id           String    @id @default(cuid())
+  phone        String    @unique
   passwordHash String
   name         String?
   email        String?
-  isAdmin      Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isAdmin      Boolean   @default(false)
+  consentGiven Boolean   @default(false)
+  consentDate  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@index([phone])
 }
@@ -55,6 +63,9 @@ model Order {
   lensName         String
   variantId        String?
   variantName      String?
+  catalogItemId    String?
+  customLensText   String?
+  frameType        FrameType?
   optionIds        Json             @default("[]")
   frameId          String?
   promoCode        String?
@@ -63,6 +74,9 @@ model Order {
   prescriptionOs   Json?
   pd               String?
   photoUrl         String?
+  prescriptionFileUrl String?
+  facePhotoUrl     String?
+  customerName     String?
 
   marketplaceUrl   String?
 
@@ -70,6 +84,7 @@ model Order {
   deliveryProvider DeliveryProvider?
   pickupPointId    String?
   pickupPointName  String?
+  pickupPointAddress String?
   trackingToLab    String?
   trackingFromLab  String?
 
@@ -83,6 +98,9 @@ model Order {
 
   paymentId        String?
   paidAt           DateTime?
+
+  consentGiven     Boolean          @default(false)
+  consentDate      DateTime?
 
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
@@ -153,4 +171,81 @@ model LensVariant {
   updatedAt DateTime @updatedAt
 
   @@index([lensId])
+}
+
+model LensCatalogItem {
+  id        String   @id @default(cuid())
+  title     String
+  features  Json     @default("[]")
+  imageUrl  String?
+  badgeUrl  String?
+  price     Int
+  priceFrom Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model Frame {
+  id          String   @id @default(cuid())
+  title       String
+  sku         String?
+  frameType   String
+  gender      String?
+  color       String?
+  material    String?
+  price       Int
+  images      Json     @default("[]")
+  description String?
+  inStock     String   @default("in_stock")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model MarketplaceOrder {
+  id              String   @id @default(cuid())
+  marketplace     String
+  orderNumber     String?
+  screenshotUrl   String?
+  catalogItemId   String?
+  customLensText  String?
+  prescriptionUrl String?
+  prescriptionOd  Json?
+  prescriptionOs  Json?
+  pd              String?
+  comment         String?
+  status          String   @default("awaiting_frame")
+  paymentStatus   String   @default("pending")
+  customerName    String
+  customerPhone   String
+  shippingAddress String?
+  total           Int      @default(0)
+  consentGiven    Boolean  @default(false)
+  consentDate     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  statusLogs      MarketplaceOrderStatusLog[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model MarketplaceOrderStatusLog {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  changedBy String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
 }

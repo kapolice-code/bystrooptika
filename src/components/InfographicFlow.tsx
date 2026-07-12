@@ -80,7 +80,7 @@ export function InfographicFlow() {
             )}
             {i < STEPS.length - 1 && (
               <div className="infographic__arrow">
-                <ArrowRight size={36} color="#06b6d4" strokeWidth={3} />
+                <ArrowRight size={44} color="#06b6d4" strokeWidth={2.75} />
               </div>
             )}
           </div>

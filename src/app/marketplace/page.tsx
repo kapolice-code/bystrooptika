@@ -1,72 +1,71 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ShoppingCart,
+  Paperclip,
+  CreditCard,
+  Package,
+  ArrowRight,
+} from "lucide-react";
+import { MarketplaceFrameOrder } from "@/components/MarketplaceFrameOrder";
+import { CONTACTS } from "@/lib/contacts";
 
-const MARKETPLACES = [
-  { name: "Ozon", color: "bg-blue-600" },
-  { name: "Wildberries", color: "bg-purple-600" },
-  { name: "Яндекс Маркет", color: "bg-yellow-500" },
+const STEPS = [
+  {
+    icon: ShoppingCart,
+    title: "Закажите оправу",
+    desc: `На Ozon или Wildberries укажите пункт выдачи: ${CONTACTS.addressFull}`,
+  },
+  {
+    icon: Paperclip,
+    title: "Прикрепите скриншот",
+    desc: "Загрузите скриншот заказа или укажите номер заказа на этой странице",
+  },
+  {
+    icon: CreditCard,
+    title: "Оплатите вставку",
+    desc: "Выберите линзы из каталога и оплатите работу онлайн",
+  },
+  {
+    icon: Package,
+    title: "Получите готовые очки",
+    desc: "Мы вставим линзы и отправим готовые очки через СДЭК или Яндекс",
+  },
 ];
 
 export default function MarketplacePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold text-ink">Заказ с маркетплейса</h1>
+        <h1 className="text-3xl font-bold text-ink">Заказ из маркетплейса</h1>
         <p className="mt-2 text-muted leading-relaxed">
-          Купили очки на маркетплейсе без линз или с ненужными? Отправьте нам —
-          вставим ваши линзы и вернём готовые очки.
+          Купите оправу на Ozon или Wildberries с доставкой на наш адрес — мы
+          вставим линзы и отправим готовые очки вам.
         </p>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        {MARKETPLACES.map((mp) => (
-          <span
-            key={mp.name}
-            className={`rounded-full ${mp.color} px-4 py-1.5 text-sm font-medium text-white`}
-          >
-            {mp.name}
-          </span>
-        ))}
+      <div className="mt-10 overflow-x-auto">
+        <div className="flex items-start gap-2 min-w-[600px]">
+          {STEPS.map((step, i) => (
+            <div key={step.title} className="flex items-start flex-1">
+              <div className="flex flex-col items-center text-center flex-1">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-brand-600">
+                  <step.icon size={24} />
+                </div>
+                <p className="mt-3 text-sm font-semibold text-ink">{step.title}</p>
+                <p className="mt-1 text-xs text-muted leading-relaxed px-1">
+                  {step.desc}
+                </p>
+              </div>
+              {i < STEPS.length - 1 && (
+                <ArrowRight className="h-5 w-5 text-brand-400 mt-4 shrink-0 mx-1" />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-3">
-        {[
-          {
-            step: "1",
-            title: "Укажите ссылку",
-            desc: "Вставьте ссылку на очки с маркетплейса или артикул товара",
-          },
-          {
-            step: "2",
-            title: "Выберите линзы",
-            desc: "Подберите линзы, опции и оплатите вставку онлайн",
-          },
-          {
-            step: "3",
-            title: "Отправьте нам",
-            desc: "Перешлите очки через пункт выдачи — мы вставим и вернём готовые очки",
-          },
-        ].map((item) => (
-          <div
-            key={item.step}
-            className="rounded-2xl border border-slate-200 bg-white p-6"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
-              {item.step}
-            </span>
-            <h3 className="mt-4 font-semibold text-ink">{item.title}</h3>
-            <p className="mt-2 text-sm text-muted">{item.desc}</p>
-          </div>
-        ))}
+      <div className="mt-12">
+        <MarketplaceFrameOrder />
       </div>
-
-      <Link
-        href="/order?type=marketplace"
-        className="mt-10 inline-flex items-center gap-2 rounded-full bg-ink px-8 py-3 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
-      >
-        Оформить заказ
-        <ArrowRight className="h-4 w-4" />
-      </Link>
     </div>
   );
 }
