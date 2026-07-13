@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   Search,
   CreditCard,
@@ -34,19 +37,29 @@ const STEPS: Step[] = [
     icon: Package,
     label: "Отнесите оправу",
     sub: "в пункт выдачи",
-    tooltip: "Мы работаем с пунктами выдачи СДЭК, Яндекс.Доставка и Почта России",
+    tooltip:
+      "Отправьте свою оправу в выбранный вами пункт выдачи (СДЭК, Яндекс Доставка или Почта России).",
   },
   {
     icon: Glasses,
     label: "Заберите",
     sub: "готовые очки",
-    tooltip: "Мы работаем с пунктами выдачи СДЭК, Яндекс.Доставка и Почта России",
+    tooltip:
+      "Заберите готовые очки в том же пункте выдачи, куда вы отправляли оправу — мы вставим линзы и вернём их туда же.",
   },
 ];
 
-function StepContent({ step }: { step: Step }) {
+function StepContent({
+  step,
+  tooltipOpen,
+}: {
+  step: Step;
+  tooltipOpen?: boolean;
+}) {
   return (
-    <div className="infographic__step">
+    <div
+      className={`infographic__step${tooltipOpen ? " infographic__step--tooltip-open" : ""}`}
+    >
       <div className="infographic__circle-wrap">
         <div className="infographic__circle">
           <step.icon size={36} color="#0891b2" strokeWidth={1.75} />
@@ -62,6 +75,8 @@ function StepContent({ step }: { step: Step }) {
 }
 
 export function InfographicFlow() {
+  const [openTooltip, setOpenTooltip] = useState<number | null>(null);
+
   return (
     <div className="infographic">
       <div className="infographic__row">
@@ -76,7 +91,17 @@ export function InfographicFlow() {
                 <StepContent step={step} />
               </Link>
             ) : (
-              <StepContent step={step} />
+              <button
+                type="button"
+                className="infographic__step-link"
+                aria-label={step.tooltip}
+                aria-expanded={openTooltip === i}
+                onClick={() =>
+                  setOpenTooltip((prev) => (prev === i ? null : i))
+                }
+              >
+                <StepContent step={step} tooltipOpen={openTooltip === i} />
+              </button>
             )}
             {i < STEPS.length - 1 && (
               <div className="infographic__arrow">

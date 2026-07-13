@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ADMIN_ONLY,
+} from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-audit";
 
 const updateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -14,9 +20,12 @@ const updateSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   const item = await prisma.lensCatalogItem.findUnique({ where: { id } });
   if (!item) {
@@ -29,6 +38,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   let body: unknown;
   try {
@@ -52,13 +64,18 @@ export async function PATCH(
     data: parsed.data,
   });
 
+  await logAdminAction(auth.adminUserId, "update", "LensCatalogItem", id);
+
   return NextResponse.json({ ok: true, item });
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   const existing = await prisma.lensCatalogItem.findUnique({ where: { id } });
   if (!existing) {
@@ -66,5 +83,6 @@ export async function DELETE(
   }
 
   await prisma.lensCatalogItem.delete({ where: { id } });
+  await logAdminAction(auth.adminUserId, "delete", "LensCatalogItem", id);
   return NextResponse.json({ ok: true });
 }

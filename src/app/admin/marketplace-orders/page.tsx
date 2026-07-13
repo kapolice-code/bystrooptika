@@ -7,6 +7,7 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/marketplace-orders";
 import { formatPrice } from "@/lib/utils";
+import { formatRuPhone, toE164 } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -47,8 +48,13 @@ export default async function AdminMarketplaceOrdersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-ink">{order.customerName}</p>
-                    <p className="text-xs text-muted font-mono">
-                      {order.customerPhone}
+                    <p className="text-xs font-mono">
+                      <a
+                        href={`tel:${toE164(order.customerPhone) ?? order.customerPhone}`}
+                        className="text-brand-600 hover:underline"
+                      >
+                        {formatRuPhone(order.customerPhone)}
+                      </a>
                     </p>
                   </td>
                   <td className="px-4 py-3">

@@ -31,13 +31,8 @@ export async function Header() {
               {item.label}
             </Link>
           ))}
-          {session?.isAdmin ? (
-            <Link href="/admin" className="site-nav__account">
-              <UserRound size={16} />
-              <span>Заказы</span>
-            </Link>
-          ) : session ? (
-            <Link href="/my-orders" className="site-nav__account">
+          {session ? (
+            <Link href="/account" className="site-nav__account">
               <UserRound size={16} />
               <span>Мои заказы</span>
             </Link>

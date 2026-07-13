@@ -82,6 +82,7 @@ export const FRAME_TYPE_LABELS: Record<string, string> = {
   HALF_RIM: "Полуободковая",
 };
 
+// TODO: заменить моковые ПВЗ на реальные данные СДЭК/Яндекс API (координаты, адреса, часы работы).
 /** Заглушка пунктов выдачи — позже подключить API Яндекс / СДЭК */
 export type PickupPointStub = {
   id: string;

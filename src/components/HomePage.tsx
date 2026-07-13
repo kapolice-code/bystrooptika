@@ -2,35 +2,35 @@ import { Shield, Lock, CheckCircle2, Star } from "lucide-react";
 import { InfographicFlow } from "./InfographicFlow";
 import { PathBlock } from "./PathBlock";
 import { HomeFaqAccordion } from "./HomeFaqAccordion";
-import { SITE_NAME_PARTS, MIN_LENS_PRICE } from "@/lib/site-config";
-import { formatPrice } from "@/lib/utils";
+import { SITE_NAME_PARTS } from "@/lib/site-config";
 
-export function HomePage() {
+type Props = {
+  heroPriceBadge: string;
+};
+
+export function HomePage({ heroPriceBadge }: Props) {
   return (
     <div className="home-hero">
       <section className="container home-section">
-        {/* 1. Hero */}
-        <h1 className="home-title">
-          {SITE_NAME_PARTS.first}
-          <span className="home-title__accent">{SITE_NAME_PARTS.second}</span>
-        </h1>
-        <p className="home-lede">
-          Сервис по установке линз в вашу или нашу оправу
-        </p>
-
-        <div className="home-badges">
-          <span className="home-badge">Готовые очки за 3–5 дней</span>
-          <span className="home-badge home-badge--price">
-            Линзы от {formatPrice(MIN_LENS_PRICE)}
-          </span>
+        <div className="home-hero-head">
+          <h1 className="home-title">
+            {SITE_NAME_PARTS.first}
+            <span className="home-title__accent">{SITE_NAME_PARTS.second}</span>
+          </h1>
+          <p className="home-lede">
+            Сервис по установке линз в вашу или нашу оправу
+          </p>
         </div>
 
-        {/* 2. InfographicFlow */}
+        <div className="home-badges">
+          <span className="home-badge">Очки по вашему рецепту от 2 до 5 дней</span>
+          <span className="home-badge home-badge--price">{heroPriceBadge}</span>
+        </div>
+
         <div className="home-infographic-card">
           <InfographicFlow />
         </div>
 
-        {/* 3. Path cards — prominent */}
         <div className="path-grid path-grid--prominent">
           <PathBlock
             href="/order?type=own-frame"
@@ -56,7 +56,6 @@ export function HomePage() {
           />
         </div>
 
-        {/* 4. Guarantees */}
         <div className="home-guarantees">
           <div className="home-guarantee">
             <div className="home-guarantee__icon">
@@ -81,10 +80,8 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* 5. FAQ */}
         <HomeFaqAccordion />
 
-        {/* 6. Reviews / trust — bottom */}
         <div className="home-trust">
           <div className="home-trust__stat">
             <span className="home-trust__number">500+</span>

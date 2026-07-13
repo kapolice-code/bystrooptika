@@ -8,6 +8,8 @@ const NAV = [
   { href: "/admin/catalog", label: "Каталог линз", match: (p: string) => p.startsWith("/admin/catalog") },
   { href: "/admin/categories", label: "Категории", match: (p: string) => p.startsWith("/admin/categories") },
   { href: "/admin/lenses", label: "Линзы", match: (p: string) => p.startsWith("/admin/lenses") },
+  { href: "/admin/users", label: "Пользователи", match: (p: string) => p.startsWith("/admin/users") },
+  { href: "/admin/settings", label: "Настройки", match: (p: string) => p.startsWith("/admin/settings") },
 ];
 
 export function AdminNav({ pathname }: { pathname: string }) {

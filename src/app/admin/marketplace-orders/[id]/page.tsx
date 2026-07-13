@@ -11,6 +11,7 @@ import {
   getMarketplaceStatusLabel,
 } from "@/lib/marketplace-orders";
 import { formatPrice } from "@/lib/utils";
+import { formatRuPhone, toE164 } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,14 @@ export default async function AdminMarketplaceOrderDetailPage({
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Телефон</dt>
-              <dd className="font-mono">{order.customerPhone}</dd>
+              <dd className="font-mono">
+                <a
+                  href={`tel:${toE164(order.customerPhone) ?? order.customerPhone}`}
+                  className="text-brand-600 hover:underline"
+                >
+                  {formatRuPhone(order.customerPhone)}
+                </a>
+              </dd>
             </div>
             {order.shippingAddress && (
               <div className="flex justify-between gap-4">

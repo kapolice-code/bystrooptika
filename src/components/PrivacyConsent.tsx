@@ -11,6 +11,10 @@ import {
   PRIVACY_CONSENT_CHANGED_EVENT,
   type PrivacyConsentChoice,
 } from "@/lib/privacy-consent";
+import {
+  PDN_CONSENT_PARAGRAPHS,
+  PDN_CONSENT_TITLE,
+} from "@/lib/pdn-consent-text";
 import { SITE_NAME } from "@/lib/site-config";
 
 function ConsentDialog({
@@ -22,6 +26,12 @@ function ConsentDialog({
   onReject: () => void;
   forceOpen?: boolean;
 }) {
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    if (forceOpen) setChecked(false);
+  }, [forceOpen]);
+
   return (
     <div
       className="privacy-consent"
@@ -35,36 +45,58 @@ function ConsentDialog({
           <Shield size={28} strokeWidth={1.75} />
         </div>
         <h2 id="privacy-consent-title" className="privacy-consent__title">
-          {forceOpen ? "Настройки персональных данных" : "Согласие на обработку персональных данных"}
+          {forceOpen ? "Настройки персональных данных" : PDN_CONSENT_TITLE}
         </h2>
-        <div className="privacy-consent__text">
-          <p>
-            Сайт <strong>{SITE_NAME}</strong> обрабатывает персональные данные для оформления
-            заказов на установку линз, доставки и отслеживания статуса. Без вашего согласия
-            мы не можем предоставить сервис.
-          </p>
-          <p>Мы можем обрабатывать:</p>
-          <ul>
-            <li>номер телефона — для SMS-подтверждения, связи по заказу и входа в аккаунт;</li>
-            <li>имя и e-mail (при указании) — для оформления и уведомлений;</li>
-            <li>адрес доставки или пункт выдачи;</li>
-            <li>данные рецепта и фотографии оправы — для изготовления линз;</li>
-            <li>историю заказов — для личного кабинета;</li>
-            <li>технические cookie сессии (до 30 дней) — для входа и работы сайта.</li>
-          </ul>
-          <p>
-            Мы <strong>не используем</strong> рекламные трекеры и не передаём данные
-            сторонним рекламным сетям. Подробности — в{" "}
+        <div className="privacy-consent__text privacy-consent__text--scroll">
+          {PDN_CONSENT_PARAGRAPHS.map((paragraph) => (
+            <p key={paragraph.slice(0, 40)}>
+              {paragraph.includes("Политикой конфиденциальности") ? (
+                <>
+                  {paragraph.replace("Политикой конфиденциальности сайта.", "")}
+                  <Link href="/privacy" className="privacy-consent__link">
+                    Политикой конфиденциальности
+                  </Link>{" "}
+                  сайта.
+                </>
+              ) : paragraph.includes("Политике конфиденциальности") ? (
+                <>
+                  {paragraph.replace(
+                    "указанных в Политике конфиденциальности сайта.",
+                    "указанных в ",
+                  )}
+                  <Link href="/privacy" className="privacy-consent__link">
+                    Политике конфиденциальности
+                  </Link>{" "}
+                  сайта.
+                </>
+              ) : (
+                paragraph
+              )}
+            </p>
+          ))}
+        </div>
+
+        <label className="privacy-consent__checkbox">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={(e) => setChecked(e.target.checked)}
+          />
+          <span>
+            Я даю согласие на обработку персональных данных и подтверждаю, что
+            ознакомлен(а) с{" "}
             <Link href="/privacy" className="privacy-consent__link">
-              Политике конфиденциальности
+              Политикой конфиденциальности
             </Link>
             .
-          </p>
-        </div>
+          </span>
+        </label>
+
         <div className="privacy-consent__actions">
           <button
             type="button"
             onClick={onAccept}
+            disabled={!checked}
             className="privacy-consent__btn privacy-consent__btn--accept"
           >
             Принимаю
@@ -83,6 +115,8 @@ function ConsentDialog({
 }
 
 function BlockedScreen({ onAccept }: { onAccept: () => void }) {
+  const [checked, setChecked] = useState(false);
+
   return (
     <div
       className="privacy-consent privacy-consent--blocked"
@@ -106,7 +140,7 @@ function BlockedScreen({ onAccept }: { onAccept: () => void }) {
           </p>
           <p>
             Без согласия использование сайта невозможно. Вы можете закрыть вкладку браузера
-            или изменить решение, нажав «Принимаю».
+            или изменить решение, отметив чекбокс и нажав «Принимаю».
           </p>
           <p>
             <Link href="/privacy" className="privacy-consent__link">
@@ -114,9 +148,20 @@ function BlockedScreen({ onAccept }: { onAccept: () => void }) {
             </Link>
           </p>
         </div>
+
+        <label className="privacy-consent__checkbox">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={(e) => setChecked(e.target.checked)}
+          />
+          <span>Я даю согласие на обработку персональных данных</span>
+        </label>
+
         <button
           type="button"
           onClick={onAccept}
+          disabled={!checked}
           className="privacy-consent__btn privacy-consent__btn--accept"
         >
           Принимаю
@@ -180,6 +225,8 @@ export function PrivacyConsent() {
   }
 
   if (!hydrated) return null;
+
+  if (pathname === "/login/pdn-consent") return null;
 
   if (choice === "rejected" && pathname !== "/privacy") {
     return <BlockedScreen onAccept={handleAccept} />;

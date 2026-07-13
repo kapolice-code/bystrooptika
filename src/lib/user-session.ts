@@ -65,19 +65,20 @@ function timingSafeEqualStr(a: string, b: string): boolean {
 }
 
 export type UserSessionPayload = {
+  aud: "client";
   userId: string;
   phone: string;
-  isAdmin?: boolean;
+  sessionVersion: number;
   exp: number;
 };
 
 export async function createUserSession(
-  payload: Omit<UserSessionPayload, "exp">,
+  payload: Omit<UserSessionPayload, "aud" | "exp">,
   options: { remember?: boolean } = {},
 ): Promise<{ token: string; maxAge: number }> {
   const ttl = options.remember ? SESSION_TTL_LONG_MS : SESSION_TTL_SHORT_MS;
   const exp = Date.now() + ttl;
-  const body: UserSessionPayload = { ...payload, exp };
+  const body: UserSessionPayload = { aud: "client", ...payload, exp };
   const encoded = toBase64Url(JSON.stringify(body));
   const key = await importSigningKey();
   const sig = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(encoded)));
@@ -98,7 +99,9 @@ export async function verifyUserSession(
   if (!timingSafeEqualStr(sig, expected)) return null;
   try {
     const payload = JSON.parse(fromBase64Url(encoded)) as UserSessionPayload;
+    if (payload.aud !== "client") return null;
     if (!payload.userId || !payload.phone || !payload.exp) return null;
+    if (typeof payload.sessionVersion !== "number") return null;
     if (Date.now() >= payload.exp) return null;
     return payload;
   } catch {
@@ -110,5 +113,6 @@ export async function getUserSessionFromCookies(): Promise<UserSessionPayload | 
   const { cookies } = await import("next/headers");
   const store = await cookies();
   const token = store.get(USER_SESSION_COOKIE)?.value;
-  return verifyUserSession(token);
+  const { resolveUserSession } = await import("@/lib/user-session-resolve");
+  return resolveUserSession(token);
 }

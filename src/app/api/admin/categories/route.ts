@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { ICON_OPTIONS } from "@/lib/catalog";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ADMIN_ONLY,
+} from "@/lib/admin-auth";
 
 const createSchema = z.object({
   id: z
@@ -19,7 +24,10 @@ const createSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const categories = await prisma.lensCategory.findMany({
     orderBy: { sortOrder: "asc" },
     include: { _count: { select: { lenses: true } } },
@@ -28,6 +36,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   let body: unknown;
   try {
     body = await request.json();

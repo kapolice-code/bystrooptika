@@ -20,9 +20,6 @@ export function Footer() {
             <Phone size={16} strokeWidth={2} />
             <span>{CONTACTS.phoneDisplay}</span>
           </a>
-          <a href={`mailto:${CONTACTS.supportEmail}`} className="site-footer__contact">
-            <span>{CONTACTS.supportEmail}</span>
-          </a>
           <p className="site-footer__contact">
             <MapPin size={16} strokeWidth={2} />
             <span>{CONTACTS.addressFull}</span>

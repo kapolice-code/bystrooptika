@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { LensCatalogItemData } from "@/lib/lens-catalog-items";
+import { LensCatalogGrid } from "@/components/LensCatalogCard";
+import { LensPriceLabel } from "@/components/LensPriceLabel";
 import { PhoneInput } from "@/components/PhoneInput";
 import { formatRuPhone, toE164 } from "@/lib/phone";
 import { formatPrice, cn } from "@/lib/utils";
@@ -22,6 +24,7 @@ import {
   setPrivacyConsent,
   PRIVACY_CONSENT_CHANGED_EVENT,
 } from "@/lib/privacy-consent";
+import { OrderLegalCheckboxes } from "@/components/OrderLegalCheckboxes";
 
 type PrescriptionData = {
   odSph: string;
@@ -76,6 +79,7 @@ export function MarketplaceFrameOrder() {
   const [paymentMethod, setPaymentMethod] = useState<"card" | "sbp">("card");
   const [paymentDone, setPaymentDone] = useState(false);
   const [orderConsent, setOrderConsent] = useState(false);
+  const [frameTermsAccepted, setFrameTermsAccepted] = useState(false);
   const [siteConsentAccepted, setSiteConsentAccepted] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -128,6 +132,7 @@ export function MarketplaceFrameOrder() {
     customerName.trim().length > 0 &&
     phoneVerified &&
     (siteConsentAccepted || orderConsent) &&
+    frameTermsAccepted &&
     !loading;
 
   async function handleScreenshot(file: File) {
@@ -190,6 +195,10 @@ export function MarketplaceFrameOrder() {
 
   async function handleSubmit() {
     if (!canSubmit) return;
+    if (!frameTermsAccepted) {
+      setError("Подтвердите согласие с условиями ответственности за оправу");
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -228,6 +237,7 @@ export function MarketplaceFrameOrder() {
           total: pricePending ? 0 : total,
           paymentStatus: "paid",
           consentGiven: true,
+          frameTermsAccepted: true,
         }),
       });
 
@@ -462,30 +472,20 @@ export function MarketplaceFrameOrder() {
       {/* Линзы */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-ink">Тип линз</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {catalogItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setCatalogItemId(item.id);
-                setUseCustomLens(false);
-                setCustomLensText("");
-              }}
-              className={cn(
-                "rounded-xl border p-4 text-left transition-all",
-                catalogItemId === item.id && !useCustomLens
-                  ? "border-brand-400 bg-brand-50"
-                  : "border-slate-200 hover:border-slate-300",
-              )}
-            >
-              <p className="font-semibold text-sm text-ink">{item.title}</p>
-              <p className="mt-1 text-lg font-bold text-red-600">
-                {item.priceFrom ? "от " : ""}
-                {formatPrice(item.price)}
-              </p>
-            </button>
-          ))}
+        <p className="mt-1 text-sm text-muted">
+          Выберите категорию — <LensPriceLabel />
+        </p>
+        <div className="mt-6">
+          <LensCatalogGrid
+            items={catalogItems}
+            selectable
+            selectedId={useCustomLens ? null : catalogItemId}
+            onSelect={(id) => {
+              setCatalogItemId(id);
+              setUseCustomLens(false);
+              setCustomLensText("");
+            }}
+          />
         </div>
         <label className="mt-4 flex items-center gap-2 cursor-pointer text-sm">
           <input
@@ -531,7 +531,9 @@ export function MarketplaceFrameOrder() {
 
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-muted">Линзы и работа</dt>
+            <dt className="text-muted">
+              <LensPriceLabel />
+            </dt>
             <dd className="font-semibold text-red-600">
               {pricePending ? (
                 <span className="text-muted text-sm font-medium">Уточним после проверки</span>
@@ -647,29 +649,14 @@ export function MarketplaceFrameOrder() {
         </div>
       </section>
 
-      {/* Согласие */}
-      {!siteConsentAccepted && (
-        <label className="flex items-start gap-2 cursor-pointer text-sm">
-          <input
-            type="checkbox"
-            checked={orderConsent}
-            onChange={(e) => setOrderConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-brand-500"
-          />
-          <span>
-            Согласен(на) с{" "}
-            <Link
-              href="/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-600 hover:underline"
-            >
-              Политикой конфиденциальности
-            </Link>{" "}
-            и даю согласие на обработку моих персональных данных
-          </span>
-        </label>
-      )}
+      {/* Согласия */}
+      <OrderLegalCheckboxes
+        siteConsentAccepted={siteConsentAccepted}
+        orderConsent={orderConsent}
+        onOrderConsentChange={setOrderConsent}
+        frameTermsAccepted={frameTermsAccepted}
+        onFrameTermsChange={setFrameTermsAccepted}
+      />
 
       {error && (
         <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</p>

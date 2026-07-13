@@ -55,26 +55,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const ownerPhones = (process.env.OWNER_PHONES ?? "+79104083378")
-    .split(",")
-    .map((p) => p.trim());
-  const userWithAdmin = user as typeof user & { isAdmin?: boolean };
-  const isAdmin =
-    userWithAdmin.isAdmin === true || ownerPhones.includes(user.phone);
+  if (user.isBlocked) {
+    return NextResponse.json(
+      { error: "Номер заблокирован. Обратитесь в поддержку." },
+      { status: 403 },
+    );
+  }
 
   const { token, maxAge } = await createUserSession(
-    { userId: user.id, phone: user.phone, isAdmin },
+    {
+      userId: user.id,
+      phone: user.phone,
+      sessionVersion: user.sessionVersion,
+    },
     { remember: parsed.data.remember },
   );
   const response = NextResponse.json({
     ok: true,
     phone: user.phone,
-    isAdmin,
   });
   response.cookies.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge,
   });

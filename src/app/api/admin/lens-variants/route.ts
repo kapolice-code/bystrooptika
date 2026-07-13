@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ADMIN_ONLY,
+} from "@/lib/admin-auth";
 
 const createSchema = z.object({
   lensId: z.string().min(1),
@@ -11,6 +16,9 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   let body: unknown;
   try {
     body = await request.json();

@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 
 const STATUSES = [
   { id: "PENDING_PAYMENT", label: "Ожидает оплаты" },
+  { id: "PENDING_OPERATOR", label: "Ожидает подтверждения" },
+  { id: "CONFIRMED", label: "Подтверждён" },
   { id: "PAID", label: "Оплачен" },
   { id: "AWAITING_FRAME", label: "Ждём оправу" },
   { id: "IN_PRODUCTION", label: "В работе" },

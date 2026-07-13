@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ADMIN_ONLY,
+} from "@/lib/admin-auth";
 
 const updateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -18,9 +23,12 @@ const updateSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   const frame = await prisma.frame.findUnique({ where: { id } });
   if (!frame) {
@@ -33,6 +41,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   let body: unknown;
   try {
@@ -60,9 +71,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ADMIN_ONLY });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   const existing = await prisma.frame.findUnique({ where: { id } });
   if (!existing) {

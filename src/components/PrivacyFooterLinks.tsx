@@ -12,6 +12,12 @@ export function PrivacyFooterLinks() {
       <span className="site-footer__legal-sep" aria-hidden="true">
         ·
       </span>
+      <Link href="/terms-frame" className="site-footer__legal-link">
+        Условия по оправе
+      </Link>
+      <span className="site-footer__legal-sep" aria-hidden="true">
+        ·
+      </span>
       <button
         type="button"
         onClick={openPrivacyConsentSettings}

@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
+import { formatRuPhone, toE164 } from "@/lib/phone";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { StatusSelect } from "@/components/admin/StatusSelect";
-import { ArrowLeft } from "lucide-react";
+import { OperatorNoteForm } from "@/components/admin/OperatorNoteForm";
+import { ArrowLeft, PhoneCall, Wallet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -48,10 +50,16 @@ export default async function AdminOrderDetailPage({
             {new Date(order.createdAt).toLocaleString("ru-RU")}
           </p>
           <h1 className="mt-1 text-2xl font-bold text-ink font-mono">
-            #{order.id}
+            {order.displayOrderNumber ?? `#${order.id}`}
           </h1>
+          <p className="mt-1 font-mono text-xs text-muted">ID: {order.id}</p>
           <div className="mt-2">
             <StatusBadge status={order.status} />
+          {order.requiresOptometristReview && (
+            <span className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+              Требует проверки оптометристом
+            </span>
+          )}
           </div>
         </div>
         <StatusSelect orderId={order.id} currentStatus={order.status} />
@@ -63,7 +71,14 @@ export default async function AdminOrderDetailPage({
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted">Телефон</dt>
-              <dd className="font-mono">{order.phone}</dd>
+              <dd className="font-mono">
+                <a
+                  href={`tel:${toE164(order.phone) ?? order.phone}`}
+                  className="text-brand-600 hover:underline"
+                >
+                  {formatRuPhone(order.phone)}
+                </a>
+              </dd>
             </div>
             {order.email && (
               <div className="flex justify-between">
@@ -109,6 +124,44 @@ export default async function AdminOrderDetailPage({
               </div>
             )}
           </dl>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2">
+          <h2 className="font-semibold text-ink">Способ оформления</h2>
+          <div className="mt-3 flex items-center gap-2 text-sm">
+            {order.confirmationType === "OPERATOR_CALLBACK" ? (
+              <>
+                <PhoneCall className="h-4 w-4 text-amber-600" />
+                <span className="font-medium text-ink">
+                  Связь с оператором
+                </span>
+                <span className="text-muted">
+                  — требуется звонок клиенту для подтверждения
+                </span>
+              </>
+            ) : (
+              <>
+                <Wallet className="h-4 w-4 text-brand-600" />
+                <span className="font-medium text-ink">Онлайн-оплата</span>
+              </>
+            )}
+          </div>
+          {order.confirmedAt && (
+            <p className="mt-2 text-xs text-emerald-600">
+              Подтверждён: {new Date(order.confirmedAt).toLocaleString("ru-RU")}
+            </p>
+          )}
+          <div className="mt-4">
+            <p className="text-xs font-medium text-muted">
+              Комментарий оператора
+            </p>
+            <div className="mt-2">
+              <OperatorNoteForm
+                orderId={order.id}
+                initialNote={order.operatorNote}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2">

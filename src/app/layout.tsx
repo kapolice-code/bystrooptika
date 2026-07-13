@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { CallCta } from "@/components/CallCta";
-import { PrivacyConsent } from "@/components/PrivacyConsent";
+import type { Metadata, Viewport } from "next";
+import { LayoutShell } from "@/components/LayoutShell";
 import { getSiteCss } from "@/lib/get-site-css";
 import { SITE_NAME } from "@/lib/site-config";
 import "./tailwind.css";
 import "./site.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} — сервис по установке линз в вашу или нашу оправу`,
@@ -25,11 +28,7 @@ export default function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: siteCss }} />
       </head>
       <body>
-        <Header />
-        <main>{children}</main>
-        <Footer />
-        <CallCta />
-        <PrivacyConsent />
+        <LayoutShell>{children}</LayoutShell>
       </body>
     </html>
   );

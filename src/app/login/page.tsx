@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UserRound } from "lucide-react";
+import { OtpLoginForm } from "@/components/auth/OtpLoginForm";
 
 type Props = {
   searchParams: Promise<{ mode?: string; error?: string; from?: string }>;
@@ -24,7 +25,7 @@ export default async function LoginPage({ searchParams }: Props) {
             </h1>
             <p className="login-card__subtitle">
               {mode === "login"
-                ? "Войдите по номеру телефона и паролю"
+                ? "Войдите по номеру телефона и SMS-коду"
                 : "Заведите аккаунт, чтобы следить за заказами"}
             </p>
           </div>
@@ -46,56 +47,65 @@ export default async function LoginPage({ searchParams }: Props) {
         </div>
 
         {mode === "login" ? (
-          <form
-            method="POST"
-            action="/api/auth/login-form"
-            className="login-form"
-          >
-            {safeFrom && (
-              <input type="hidden" name="from" value={safeFrom} />
-            )}
-            <div className="login-field">
-              <label htmlFor="phone" className="login-label">
-                Телефон
-              </label>
-              <input
-                id="phone"
-                name="phone"
-                type="text"
-                inputMode="numeric"
-                autoComplete="tel"
-                placeholder="9104083378"
-                className="login-input"
-              />
-              <p className="login-hint">
-                10 цифр без +7, например: 9104083378
-              </p>
-            </div>
+          <>
+            <OtpLoginForm from={safeFrom} />
 
-            <div className="login-field">
-              <label htmlFor="password" className="login-label">
-                Пароль
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                className="login-input"
-              />
-            </div>
+            <details className="login-collapse">
+              <summary className="login-collapse__summary">
+                Войти по паролю
+              </summary>
+              <form
+                method="POST"
+                action="/api/auth/login-form"
+                className="login-form login-collapse__body"
+              >
+                {safeFrom && (
+                  <input type="hidden" name="from" value={safeFrom} />
+                )}
+                <div className="login-field">
+                  <label htmlFor="phone" className="login-label">
+                    Телефон
+                  </label>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    placeholder="9104083378"
+                    className="login-input"
+                  />
+                  <p className="login-hint">
+                    10 цифр без +7, например: 9104083378
+                  </p>
+                </div>
 
-            <label className="login-checkbox">
-              <input type="checkbox" name="remember" defaultChecked />
-              <span>Запомнить меня</span>
-            </label>
+                <div className="login-field">
+                  <label htmlFor="password" className="login-label">
+                    Пароль
+                  </label>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    className="login-input"
+                  />
+                </div>
 
-            {error && <p className="login-error">{error}</p>}
+                <label className="login-checkbox">
+                  <input type="checkbox" name="remember" defaultChecked />
+                  <span>Запомнить меня</span>
+                </label>
 
-            <button type="submit" className="login-submit">
-              Войти
-            </button>
-          </form>
+                {error && <p className="login-error">{error}</p>}
+
+                <button type="submit" className="login-submit">
+                  Войти по паролю
+                </button>
+              </form>
+            </details>
+          </>
         ) : (
           <form
             method="POST"

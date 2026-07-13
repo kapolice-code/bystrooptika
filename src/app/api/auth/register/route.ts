@@ -68,26 +68,22 @@ export async function POST(request: Request) {
     },
   });
 
-  const ownerPhones = (process.env.OWNER_PHONES ?? "+79104083378")
-    .split(",")
-    .map((p) => p.trim());
-  const userWithAdmin = user as typeof user & { isAdmin?: boolean };
-  const isAdmin =
-    userWithAdmin.isAdmin === true || ownerPhones.includes(user.phone);
-
   const { token, maxAge } = await createUserSession(
-    { userId: user.id, phone: user.phone, isAdmin },
+    {
+      userId: user.id,
+      phone: user.phone,
+      sessionVersion: user.sessionVersion,
+    },
     { remember: true },
   );
   const response = NextResponse.json({
     ok: true,
     phone: user.phone,
-    isAdmin,
   });
   response.cookies.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge,
   });

@@ -8,17 +8,15 @@ import {
 } from "@/lib/user-session";
 import { checkRateLimit } from "@/lib/rate-limit";
 
-function ownerIsAdmin(phone: string, isAdminFlag?: boolean) {
-  const ownerPhones = (process.env.OWNER_PHONES ?? "+79104083378")
-    .split(",")
-    .map((p) => p.trim());
-  return isAdminFlag === true || ownerPhones.includes(phone);
-}
-
-function safeRedirectPath(from: string | null, isAdmin: boolean): string | null {
+function safeRedirectPath(from: string | null): string | null {
   if (!from || !from.startsWith("/") || from.startsWith("//")) return null;
-  if (from.startsWith("/admin")) return isAdmin ? from : null;
-  if (from === "/my-orders" || from.startsWith("/my-orders/")) {
+  if (from.startsWith("/admin")) return null;
+  if (
+    from === "/account" ||
+    from.startsWith("/account/") ||
+    from === "/my-orders" ||
+    from.startsWith("/my-orders/")
+  ) {
     return from;
   }
   return null;
@@ -78,22 +76,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const userWithAdmin = user as typeof user & { isAdmin?: boolean };
-  const isAdmin = ownerIsAdmin(user.phone, userWithAdmin.isAdmin);
+  if (user.isBlocked) {
+    return NextResponse.redirect(
+      loginRedirectUrl(request, "Номер заблокирован", from || undefined),
+    );
+  }
 
   const { token, maxAge } = await createUserSession(
-    { userId: user.id, phone: user.phone, isAdmin },
+    {
+      userId: user.id,
+      phone: user.phone,
+      sessionVersion: user.sessionVersion,
+    },
     { remember },
   );
 
-  const redirectTo =
-    safeRedirectPath(from, isAdmin) ?? (isAdmin ? "/admin" : "/my-orders");
+  const redirectTo = user.consentGiven
+    ? safeRedirectPath(from) ?? "/account"
+    : `/login/pdn-consent${from ? `?from=${encodeURIComponent(from)}` : ""}`;
 
   const response = NextResponse.redirect(new URL(redirectTo, request.url));
   response.cookies.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge,
   });

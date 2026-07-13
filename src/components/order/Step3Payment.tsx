@@ -1,15 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { CreditCard, Loader2, Smartphone } from "lucide-react";
+import {
+  CreditCard,
+  Loader2,
+  Smartphone,
+  PhoneCall,
+  Wallet,
+} from "lucide-react";
 import type { LensCatalogItemData } from "@/lib/lens-catalog-items";
 import { FRAME_TYPE_LABELS } from "@/lib/lens-catalog-items";
 import type { Step1Data } from "@/components/order/Step1PrescriptionAndFrame";
 import type { Step2Data } from "@/components/order/Step2PickupPoint";
 import { PhoneInput } from "@/components/PhoneInput";
-import { formatRuPhone } from "@/lib/phone";
+import { formatRuPhone, toE164 } from "@/lib/phone";
 import { formatPrice, cn } from "@/lib/utils";
+import { LensPriceLabel } from "@/components/LensPriceLabel";
+import { OrderLegalCheckboxes } from "@/components/OrderLegalCheckboxes";
+
+export type ConfirmationType = "online_payment" | "operator_callback";
 
 type Props = {
   step1: Step1Data;
@@ -18,14 +27,18 @@ type Props = {
   customerName: string;
   phone: string;
   paymentMethod: "card" | "sbp";
+  confirmationType: ConfirmationType;
   siteConsentAccepted: boolean;
   orderConsent: boolean;
+  frameTermsAccepted: boolean;
   loading: boolean;
   error: string | null;
   onCustomerNameChange: (v: string) => void;
   onPhoneChange: (v: string) => void;
   onPaymentMethodChange: (v: "card" | "sbp") => void;
+  onConfirmationTypeChange: (v: ConfirmationType) => void;
   onOrderConsentChange: (v: boolean) => void;
+  onFrameTermsChange: (v: boolean) => void;
   onSubmit: (phoneVerified: boolean) => void;
   onBack: () => void;
 };
@@ -37,20 +50,26 @@ export function Step3Payment({
   customerName,
   phone,
   paymentMethod,
+  confirmationType,
   siteConsentAccepted,
   orderConsent,
+  frameTermsAccepted,
   loading,
   error,
   onCustomerNameChange,
   onPhoneChange,
   onPaymentMethodChange,
+  onConfirmationTypeChange,
   onOrderConsentChange,
+  onFrameTermsChange,
   onSubmit,
   onBack,
 }: Props) {
   const [smsStep, setSmsStep] = useState<"phone" | "code" | "verified">("phone");
   const [smsCode, setSmsCode] = useState("");
   const [smsLoading, setSmsLoading] = useState(false);
+  const [smsError, setSmsError] = useState<string | null>(null);
+  const [smsInfo, setSmsInfo] = useState<string | null>(null);
 
   const catalogItem = step1.catalogItemId
     ? catalogItems.find((i) => i.id === step1.catalogItemId)
@@ -64,18 +83,64 @@ export function Step3Payment({
 
   const total = catalogItem?.price ?? 0;
   const pricePending = step1.useCustomLens && !step1.catalogItemId;
+  const isOperator = confirmationType === "operator_callback";
 
   async function sendSms() {
-    if (phone.length !== 10) return;
+    if (phone.length !== 10) {
+      setSmsError("Введите номер полностью — 10 цифр");
+      return;
+    }
     setSmsLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSmsLoading(false);
-    setSmsStep("code");
+    setSmsError(null);
+    setSmsInfo(null);
+    try {
+      const res = await fetch("/api/auth/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: toE164(phone) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setSmsStep("code");
+        setSmsInfo(
+          data.testMode
+            ? "Тестовый режим: введите код 0000"
+            : `Код отправлен на ${formatRuPhone(phone)}`,
+        );
+      } else {
+        setSmsError(data.error ?? "Не удалось отправить код");
+      }
+    } catch {
+      setSmsError("Проблема с сетью, попробуйте ещё раз");
+    } finally {
+      setSmsLoading(false);
+    }
   }
 
-  function verifySms() {
-    if (smsCode.length === 6) {
-      setSmsStep("verified");
+  async function verifySms() {
+    if (smsCode.length < 4) {
+      setSmsError("Введите код из SMS");
+      return;
+    }
+    setSmsLoading(true);
+    setSmsError(null);
+    try {
+      const res = await fetch("/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: toE164(phone), code: smsCode }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setSmsStep("verified");
+        setSmsInfo(null);
+      } else {
+        setSmsError(data.error ?? "Неверный код. Проверьте SMS и попробуйте снова.");
+      }
+    } catch {
+      setSmsError("Проблема с сетью, попробуйте ещё раз");
+    } finally {
+      setSmsLoading(false);
     }
   }
 
@@ -84,6 +149,7 @@ export function Step3Payment({
     customerName.trim().length > 0 &&
     phoneVerified &&
     (siteConsentAccepted || orderConsent) &&
+    frameTermsAccepted &&
     !loading;
 
   return (
@@ -125,42 +191,107 @@ export function Step3Payment({
           </div>
         </dl>
         <p className="mt-2 text-xs text-muted">
-          Цена за пару линз с работой и доставкой до пункта выдачи
+          <LensPriceLabel suffix="доставка до пункта выдачи" />
         </p>
       </section>
 
-      {/* Способ оплаты */}
+      {/* Как оформить: онлайн-оплата ИЛИ оператор */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
-          <CreditCard className="h-5 w-5 text-brand-500" />
-          Способ оплаты
-        </h2>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {(
-            [
-              { id: "card" as const, label: "Банковская карта", icon: CreditCard },
-              { id: "sbp" as const, label: "СБП", icon: Smartphone },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onPaymentMethodChange(m.id)}
+        <h2 className="text-lg font-semibold text-ink">Как оформить заказ</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => onConfirmationTypeChange("online_payment")}
+            aria-pressed={!isOperator}
+            className={cn(
+              "flex flex-col items-start gap-2 rounded-2xl border p-5 text-left transition-all",
+              !isOperator
+                ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                : "border-slate-200 hover:border-slate-300",
+            )}
+          >
+            <Wallet
               className={cn(
-                "flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-medium transition-all",
-                paymentMethod === m.id
-                  ? "border-brand-400 bg-brand-50 text-brand-700"
-                  : "border-slate-200 text-muted hover:border-slate-300",
+                "h-6 w-6",
+                !isOperator ? "text-brand-600" : "text-slate-400",
               )}
-            >
-              <m.icon className="h-6 w-6" />
-              {m.label}
-            </button>
-          ))}
+            />
+            <span className="text-base font-semibold text-ink">
+              Оплатить онлайн
+            </span>
+            <span className="text-xs text-muted">
+              Картой или через СБП. Заказ сразу уходит в обработку.
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onConfirmationTypeChange("operator_callback")}
+            aria-pressed={isOperator}
+            className={cn(
+              "flex flex-col items-start gap-2 rounded-2xl border p-5 text-left transition-all",
+              isOperator
+                ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                : "border-slate-200 hover:border-slate-300",
+            )}
+          >
+            <PhoneCall
+              className={cn(
+                "h-6 w-6",
+                isOperator ? "text-brand-600" : "text-slate-400",
+              )}
+            />
+            <span className="text-base font-semibold text-ink">
+              Связаться с оператором
+            </span>
+            <span className="text-xs text-muted">
+              Без оплаты сейчас. Оператор перезвонит и поможет с заказом.
+            </span>
+          </button>
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Оплата будет подключена позже — сейчас заказ сохраняется без списания
-        </p>
+
+        {/* Способ оплаты — только для онлайн-оплаты */}
+        {!isOperator && (
+          <div className="mt-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-ink">
+              <CreditCard className="h-4 w-4 text-brand-500" />
+              Способ оплаты
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {(
+                [
+                  { id: "card" as const, label: "Банковская карта", icon: CreditCard },
+                  { id: "sbp" as const, label: "СБП", icon: Smartphone },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onPaymentMethodChange(m.id)}
+                  className={cn(
+                    "flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-medium transition-all",
+                    paymentMethod === m.id
+                      ? "border-brand-400 bg-brand-50 text-brand-700"
+                      : "border-slate-200 text-muted hover:border-slate-300",
+                  )}
+                >
+                  <m.icon className="h-6 w-6" />
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              Оплата будет подключена позже — сейчас заказ сохраняется без списания
+            </p>
+          </div>
+        )}
+
+        {isOperator && (
+          <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs text-muted">
+            Подтвердите номер телефона ниже — и мы примем заявку. Оплата не
+            требуется, оператор свяжется с вами для подтверждения.
+          </p>
+        )}
       </section>
 
       {/* Контактные данные */}
@@ -174,7 +305,7 @@ export function Step3Payment({
               value={customerName}
               onChange={(e) => onCustomerNameChange(e.target.value)}
               placeholder="Как к вам обращаться"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-brand-400"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-brand-400"
             />
           </div>
 
@@ -188,6 +319,9 @@ export function Step3Payment({
                   className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-brand-400"
                 />
               </div>
+              {smsError && (
+                <p className="text-sm text-red-600">{smsError}</p>
+              )}
               <button
                 type="button"
                 onClick={() => void sendSms()}
@@ -202,26 +336,29 @@ export function Step3Payment({
 
           {smsStep === "code" && (
             <>
-              <p className="text-sm text-muted">
-                Код отправлен на {formatRuPhone(phone)}
-              </p>
+              {smsInfo && <p className="text-sm text-muted">{smsInfo}</p>}
               <input
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 value={smsCode}
                 onChange={(e) =>
                   setSmsCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
-                placeholder="000000"
+                placeholder="0000"
                 maxLength={6}
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] outline-none focus:border-brand-400"
               />
+              {smsError && (
+                <p className="text-sm text-red-600">{smsError}</p>
+              )}
               <button
                 type="button"
-                onClick={verifySms}
-                disabled={smsCode.length !== 6}
-                className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-50"
+                onClick={() => void verifySms()}
+                disabled={smsCode.length < 4 || smsLoading}
+                className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-50 flex items-center justify-center gap-2"
               >
+                {smsLoading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Подтвердить код
               </button>
               <button
@@ -229,6 +366,8 @@ export function Step3Payment({
                 onClick={() => {
                   setSmsStep("phone");
                   setSmsCode("");
+                  setSmsError(null);
+                  setSmsInfo(null);
                 }}
                 className="w-full text-xs text-muted hover:text-ink"
               >
@@ -245,28 +384,13 @@ export function Step3Payment({
         </div>
       </section>
 
-      {!siteConsentAccepted && (
-        <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer rounded-2xl border border-slate-200 bg-white p-4">
-          <input
-            type="checkbox"
-            checked={orderConsent}
-            onChange={(e) => onOrderConsentChange(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-500"
-          />
-          <span>
-            Я согласен(на) с{" "}
-            <Link
-              href="/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-600 underline underline-offset-2"
-            >
-              Политикой конфиденциальности
-            </Link>{" "}
-            и даю согласие на обработку моих персональных данных.
-          </span>
-        </label>
-      )}
+      <OrderLegalCheckboxes
+        siteConsentAccepted={siteConsentAccepted}
+        orderConsent={orderConsent}
+        onOrderConsentChange={onOrderConsentChange}
+        frameTermsAccepted={frameTermsAccepted}
+        onFrameTermsChange={onFrameTermsChange}
+      />
 
       {error && (
         <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">
@@ -274,25 +398,29 @@ export function Step3Payment({
         </p>
       )}
 
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex-1 rounded-xl border border-slate-200 py-3.5 text-sm font-medium text-muted hover:bg-slate-50"
-        >
-          ← Назад
-        </button>
-        <button
-          type="button"
-          onClick={() => onSubmit(phoneVerified)}
-          disabled={!canSubmit}
-          className="flex-[2] rounded-xl bg-brand-500 py-3.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {pricePending
-            ? "Отправить заказ"
-            : `Оплатить ${catalogItem?.priceFrom ? "от " : ""}${formatPrice(total)}`}
-        </button>
+      <div className="order-step-actions">
+        <div className="order-step-actions__inner">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex-1 rounded-xl border border-slate-200 py-3.5 text-base font-medium text-muted hover:bg-slate-50"
+          >
+            ← Назад
+          </button>
+          <button
+            type="button"
+            onClick={() => onSubmit(phoneVerified)}
+            disabled={!canSubmit}
+            className="flex-[2] rounded-xl bg-brand-500 py-3.5 text-base font-medium text-white hover:bg-brand-600 disabled:opacity-50 flex items-center justify-center gap-2 min-h-[48px]"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isOperator
+              ? "Отправить заявку оператору"
+              : pricePending
+                ? "Отправить заказ"
+                : `Оплатить ${catalogItem?.priceFrom ? "от " : ""}${formatPrice(total)}`}
+          </button>
+        </div>
       </div>
     </div>
   );

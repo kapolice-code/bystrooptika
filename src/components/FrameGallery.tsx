@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { CatalogImage } from "@/components/CatalogImage";
 
 export function FrameGallery({
   images,
@@ -16,17 +17,14 @@ export function FrameGallery({
   return (
     <div>
       <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
-        {current ? (
-          <Image
-            src={current}
-            alt={title}
-            width={300}
-            height={150}
-            className="h-40 w-auto object-contain"
-          />
-        ) : (
-          <span className="text-muted text-sm">Нет фото</span>
-        )}
+        <CatalogImage
+          src={current}
+          alt={title}
+          width={300}
+          height={150}
+          variant="frame"
+          className="h-40 w-auto object-contain"
+        />
       </div>
       {images.length > 1 && (
         <div className="mt-3 flex gap-2 overflow-x-auto">
@@ -35,7 +33,7 @@ export function FrameGallery({
               key={img}
               type="button"
               onClick={() => setActive(i)}
-              className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border bg-slate-50 transition-colors ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border bg-slate-50 transition-colors ${
                 i === active
                   ? "border-brand-400 ring-2 ring-brand-100"
                   : "border-slate-200 hover:border-slate-300"
@@ -46,6 +44,8 @@ export function FrameGallery({
                 alt=""
                 width={48}
                 height={24}
+                loading="lazy"
+                sizes="44px"
                 className="h-8 w-auto object-contain"
               />
             </button>

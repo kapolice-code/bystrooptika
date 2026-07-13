@@ -15,12 +15,19 @@ enum OrderType {
 
 enum OrderStatus {
   PENDING_PAYMENT
+  PENDING_OPERATOR
+  CONFIRMED
   PAID
   AWAITING_FRAME
   IN_PRODUCTION
   SHIPPED_BACK
   COMPLETED
   CANCELLED
+}
+
+enum OrderConfirmationType {
+  ONLINE_PAYMENT
+  OPERATOR_CALLBACK
 }
 
 enum DeliveryProvider {
@@ -35,25 +42,87 @@ enum FrameType {
   HALF_RIM
 }
 
+enum AdminRole {
+  ADMIN
+  OPERATOR
+}
+
+model AdminUser {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  role             AdminRole @default(ADMIN)
+  twoFactorSecret  String?
+  isActive         Boolean   @default(true)
+  sessionVersion   Int       @default(0)
+  lastLoginAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  actionLogs       AdminActionLog[]
+  passwordResets   AdminPasswordResetToken[]
+
+  @@index([email])
+}
+
+model AdminPasswordResetToken {
+  id          String    @id @default(cuid())
+  adminUserId String
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash   String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([adminUserId])
+  @@index([tokenHash])
+}
+
+model AdminActionLog {
+  id          String    @id @default(cuid())
+  adminUserId String
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  action      String
+  entity      String
+  entityId    String?
+  details     String?
+  createdAt   DateTime  @default(now())
+
+  @@index([adminUserId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
 model User {
-  id           String    @id @default(cuid())
-  phone        String    @unique
-  passwordHash String
-  name         String?
-  email        String?
-  isAdmin      Boolean   @default(false)
-  consentGiven Boolean   @default(false)
-  consentDate  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  phone          String    @unique
+  passwordHash   String
+  name           String?
+  email          String?
+  isAdmin        Boolean   @default(false)
+  isBlocked      Boolean   @default(false)
+  blockedReason  String?
+  blockedAt      DateTime?
+  sessionVersion Int       @default(0)
+  consentGiven   Boolean   @default(false)
+  consentDate    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([phone])
+  @@index([isBlocked])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 model Order {
-  id               String           @id @default(cuid())
-  orderType        OrderType
-  status           OrderStatus      @default(PENDING_PAYMENT)
+  id                 String           @id @default(cuid())
+  displayOrderNumber String?          @unique
+  orderType          OrderType
+  status             OrderStatus      @default(PENDING_PAYMENT)
 
   phone            String
   phoneVerified    Boolean          @default(false)
@@ -72,11 +141,15 @@ model Order {
 
   prescriptionOd   Json?
   prescriptionOs   Json?
+  prescriptionRecognized Json?
   pd               String?
   photoUrl         String?
   prescriptionFileUrl String?
   facePhotoUrl     String?
   customerName     String?
+
+  requiresOptometristReview Boolean @default(false)
+  optometristReviewNote     String?
 
   marketplaceUrl   String?
 
@@ -99,8 +172,15 @@ model Order {
   paymentId        String?
   paidAt           DateTime?
 
+  confirmationType OrderConfirmationType @default(ONLINE_PAYMENT)
+  operatorNote     String?
+  confirmedAt      DateTime?
+
   consentGiven     Boolean          @default(false)
   consentDate      DateTime?
+
+  frameTermsAccepted   Boolean   @default(false)
+  frameTermsAcceptedAt DateTime?
 
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
@@ -181,6 +261,7 @@ model LensCatalogItem {
   badgeUrl  String?
   price     Int
   priceFrom Boolean  @default(false)
+  requiresCylReview Boolean @default(false)
   isActive  Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
@@ -231,6 +312,8 @@ model MarketplaceOrder {
   total           Int      @default(0)
   consentGiven    Boolean  @default(false)
   consentDate     DateTime?
+  frameTermsAccepted   Boolean   @default(false)
+  frameTermsAcceptedAt DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   statusLogs      MarketplaceOrderStatusLog[]
@@ -248,4 +331,30 @@ model MarketplaceOrderStatusLog {
   createdAt DateTime @default(now())
 
   @@index([orderId])
+}
+
+model PickupPoint {
+  id        String   @id @default(cuid())
+  provider  String
+  address   String
+  city      String
+  latitude  Float
+  longitude Float
+  workHours String?
+  isActive  Boolean  @default(true)
+
+  @@index([city])
+  @@index([provider])
+  @@index([isActive])
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
 }

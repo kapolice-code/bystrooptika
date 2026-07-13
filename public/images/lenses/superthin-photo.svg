@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" fill="none">
+  <rect width="160" height="140" fill="#f8fafc"/>
+  <circle cx="55" cy="70" r="24" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <circle cx="105" cy="70" r="24" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+  <ellipse cx="80" cy="70" rx="8" ry="24" fill="url(#grad)" opacity=".4"/>
+  <defs><linearGradient id="grad" x1="0" x2="1"><stop stop-color="#e2e8f0"/><stop offset="1" stop-color="#334155"/></linearGradient></defs>
+</svg>

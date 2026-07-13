@@ -40,6 +40,11 @@ const createSchema = z
     consentGiven: z.literal(true, {
       errorMap: () => ({ message: "Требуется согласие на обработку данных" }),
     }),
+    frameTermsAccepted: z.literal(true, {
+      errorMap: () => ({
+        message: "Требуется согласие с условиями ответственности за оправу",
+      }),
+    }),
   })
   .refine((data) => data.screenshotUrl || data.orderNumber?.trim(), {
     message: "Укажите скриншот или номер заказа",
@@ -102,6 +107,8 @@ export async function POST(request: Request) {
       paymentStatus: data.paymentStatus,
       consentGiven: true,
       consentDate: new Date(),
+      frameTermsAccepted: true,
+      frameTermsAcceptedAt: new Date(),
       status: "awaiting_frame",
       statusLogs: {
         create: {

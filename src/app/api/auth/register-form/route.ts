@@ -8,13 +8,6 @@ import {
 } from "@/lib/user-session";
 import { checkRateLimit } from "@/lib/rate-limit";
 
-function ownerIsAdmin(phone: string) {
-  const ownerPhones = (process.env.OWNER_PHONES ?? "+79104083378")
-    .split(",")
-    .map((p) => p.trim());
-  return ownerPhones.includes(phone);
-}
-
 export async function POST(request: Request) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
@@ -88,19 +81,20 @@ export async function POST(request: Request) {
     },
   });
 
-  const isAdmin = ownerIsAdmin(user.phone);
   const { token, maxAge } = await createUserSession(
-    { userId: user.id, phone: user.phone, isAdmin },
+    {
+      userId: user.id,
+      phone: user.phone,
+      sessionVersion: user.sessionVersion,
+    },
     { remember: true },
   );
 
-  const response = NextResponse.redirect(
-    new URL(isAdmin ? "/admin" : "/my-orders", request.url),
-  );
+  const response = NextResponse.redirect(new URL("/account", request.url));
   response.cookies.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge,
   });

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import {
   getFrames,
   getFrameColors,
@@ -9,6 +8,7 @@ import {
 } from "@/lib/frames";
 import { formatPrice } from "@/lib/utils";
 import { FramesFilters } from "@/components/FramesFilters";
+import { CatalogImage } from "@/components/CatalogImage";
 
 export const dynamic = "force-dynamic";
 
@@ -77,17 +77,14 @@ export default async function FramesPage({
                 className="group flex flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden transition-all hover:shadow-md hover:border-brand-200"
               >
                 <div className="relative flex h-48 items-center justify-center bg-slate-50">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt={frame.title}
-                      width={200}
-                      height={100}
-                      className="h-32 w-auto object-contain group-hover:scale-105 transition-transform"
-                    />
-                  ) : (
-                    <div className="text-muted text-sm">Нет фото</div>
-                  )}
+                  <CatalogImage
+                    src={image}
+                    alt={frame.title}
+                    width={200}
+                    height={100}
+                    variant="frame"
+                    className="h-32 w-auto object-contain group-hover:scale-105 transition-transform"
+                  />
                   <span
                     className={`absolute top-3 right-3 rounded-full bg-white px-2 py-0.5 text-xs font-medium shadow-sm ${stockClass}`}
                   >

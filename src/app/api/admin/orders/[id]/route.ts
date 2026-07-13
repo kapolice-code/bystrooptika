@@ -2,23 +2,41 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ORDER_ROLES,
+} from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-audit";
 
-const patchSchema = z.object({
-  status: z.enum([
-    "PENDING_PAYMENT",
-    "PAID",
-    "AWAITING_FRAME",
-    "IN_PRODUCTION",
-    "SHIPPED_BACK",
-    "COMPLETED",
-    "CANCELLED",
-  ]),
-});
+const patchSchema = z
+  .object({
+    status: z
+      .enum([
+        "PENDING_PAYMENT",
+        "PENDING_OPERATOR",
+        "CONFIRMED",
+        "PAID",
+        "AWAITING_FRAME",
+        "IN_PRODUCTION",
+        "SHIPPED_BACK",
+        "COMPLETED",
+        "CANCELLED",
+      ])
+      .optional(),
+    operatorNote: z.string().max(2000).optional(),
+  })
+  .refine((d) => d.status !== undefined || d.operatorNote !== undefined, {
+    message: "Нет изменений",
+  });
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ORDER_ROLES });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   let body: unknown;
   try {
@@ -33,17 +51,28 @@ export async function PATCH(
   }
 
   try {
+    const { status, operatorNote } = parsed.data;
     const order = await prisma.order.update({
       where: { id },
       data: {
-        status: parsed.data.status,
-        paidAt:
-          parsed.data.status === "PAID"
-            ? new Date()
-            : undefined,
+        ...(status ? { status } : {}),
+        ...(operatorNote !== undefined ? { operatorNote } : {}),
+        paidAt: status === "PAID" ? new Date() : undefined,
+        confirmedAt: status === "CONFIRMED" ? new Date() : undefined,
       },
     });
-    return NextResponse.json({ ok: true, status: order.status });
+    await logAdminAction(
+      auth.adminUserId,
+      "update",
+      "Order",
+      id,
+      JSON.stringify({ status, operatorNote }),
+    );
+    return NextResponse.json({
+      ok: true,
+      status: order.status,
+      operatorNote: order.operatorNote,
+    });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

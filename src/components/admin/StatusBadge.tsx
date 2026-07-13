@@ -1,5 +1,7 @@
 const STATUS_META: Record<string, { label: string; bg: string; color: string }> = {
   PENDING_PAYMENT: { label: "Ожидает оплаты", bg: "#fef3c7", color: "#92400e" },
+  PENDING_OPERATOR: { label: "Ожидает подтверждения", bg: "#fef9c3", color: "#854d0e" },
+  CONFIRMED: { label: "Подтверждён", bg: "#ccfbf1", color: "#115e59" },
   PAID: { label: "Оплачен", bg: "#dbeafe", color: "#1e40af" },
   AWAITING_FRAME: { label: "Ждём оправу", bg: "#e0e7ff", color: "#3730a3" },
   IN_PRODUCTION: { label: "В работе", bg: "#cffafe", color: "#155e75" },

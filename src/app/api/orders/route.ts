@@ -11,6 +11,10 @@ import { calculatePrice, type OrderType } from "@/lib/pricing";
 import { prisma } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { syncOrderToWebhook } from "@/lib/order-sync";
+import { sendOperatorOrderNotification } from "@/lib/email";
+import { generateDisplayOrderNumber } from "@/lib/order-number";
+import { evaluateOptometristReview } from "@/lib/prescription-review";
+import { assertPhoneNotBlocked } from "@/lib/client-auth-guard";
 
 const phoneRegex = /^\+?\d{10,15}$/;
 
@@ -52,9 +56,17 @@ const orderSchema = z
     prescriptionFileUrl: z.string().max(500).optional(),
     facePhotoUrl: z.string().max(500).optional(),
     paymentMethod: z.enum(["card", "sbp"]).optional(),
+    confirmationType: z
+      .enum(["online_payment", "operator_callback"])
+      .default("online_payment"),
     total: z.number().int().nonnegative().max(1_000_000),
     consentGiven: z.literal(true, {
       errorMap: () => ({ message: "Требуется согласие на обработку данных" }),
+    }),
+    frameTermsAccepted: z.literal(true, {
+      errorMap: () => ({
+        message: "Требуется согласие с условиями ответственности за оправу",
+      }),
     }),
   })
   .refine(
@@ -95,6 +107,15 @@ export async function POST(request: Request) {
     }
     const data = parsed.data;
 
+    const blockMsg = await assertPhoneNotBlocked(data.phone);
+    if (blockMsg) {
+      return NextResponse.json({ error: blockMsg }, { status: 403 });
+    }
+
+    const isOperator = data.confirmationType === "operator_callback";
+    const confirmationType = isOperator ? "OPERATOR_CALLBACK" : "ONLINE_PAYMENT";
+    const status = isOperator ? "PENDING_OPERATOR" : "PENDING_PAYMENT";
+
     const isCatalogOrder = !!data.catalogItemId || !!data.customLensText?.trim();
 
     if (isCatalogOrder) {
@@ -134,9 +155,19 @@ export async function POST(request: Request) {
         );
       }
 
+      const displayOrderNumber = await generateDisplayOrderNumber(data.phone);
+
+      const review = await evaluateOptometristReview({
+        catalogItemId: data.catalogItemId,
+        prescription: data.prescription ?? {},
+      });
+
       const order = await prisma.order.create({
         data: {
+          displayOrderNumber,
           orderType: ORDER_TYPE_MAP[data.orderType],
+          status,
+          confirmationType,
           phone: data.phone,
           phoneVerified: true,
           customerName: data.customerName,
@@ -164,9 +195,12 @@ export async function POST(request: Request) {
                 add: data.prescription.osAdd,
               }
             : undefined,
+          prescriptionRecognized: data.prescription ?? undefined,
           pd: data.prescription?.pd,
           prescriptionFileUrl: data.prescriptionFileUrl,
           facePhotoUrl: data.facePhotoUrl,
+          requiresOptometristReview: review.required,
+          optometristReviewNote: review.note ?? undefined,
           marketplaceUrl: data.marketplaceUrl || undefined,
           city: data.city,
           deliveryProvider: data.deliveryProvider
@@ -184,6 +218,8 @@ export async function POST(request: Request) {
           total: data.total,
           consentGiven: true,
           consentDate: new Date(),
+          frameTermsAccepted: true,
+          frameTermsAcceptedAt: new Date(),
         },
       });
 
@@ -203,7 +239,26 @@ export async function POST(request: Request) {
         total: order.total,
       });
 
-      return NextResponse.json({ orderId: order.id, total: order.total });
+      if (isOperator) {
+        void sendOperatorOrderNotification({
+          orderId: order.id,
+          displayOrderNumber: order.displayOrderNumber,
+          phone: order.phone,
+          customerName: order.customerName,
+          lensName: order.lensName,
+          total: order.total,
+          city: order.city,
+          pickupPointAddress: order.pickupPointAddress,
+        });
+      }
+
+      return NextResponse.json({
+        orderId: order.id,
+        displayOrderNumber: order.displayOrderNumber,
+        total: order.total,
+        confirmationType: order.confirmationType,
+        status: order.status,
+      });
     }
 
     if (!data.lensId) {
@@ -237,9 +292,14 @@ export async function POST(request: Request) {
       variantName = v?.name;
     }
 
+    const displayOrderNumber = await generateDisplayOrderNumber(data.phone);
+
     const order = await prisma.order.create({
       data: {
+        displayOrderNumber,
         orderType: ORDER_TYPE_MAP[data.orderType],
+        status,
+        confirmationType,
         phone: data.phone,
         phoneVerified: true,
         customerName: data.customerName,
@@ -279,6 +339,8 @@ export async function POST(request: Request) {
         total: price.total,
         consentGiven: true,
         consentDate: new Date(),
+        frameTermsAccepted: true,
+        frameTermsAcceptedAt: new Date(),
       },
     });
 
@@ -298,7 +360,26 @@ export async function POST(request: Request) {
       total: order.total,
     });
 
-    return NextResponse.json({ orderId: order.id, total: order.total });
+    if (isOperator) {
+      void sendOperatorOrderNotification({
+        orderId: order.id,
+        displayOrderNumber: order.displayOrderNumber,
+        phone: order.phone,
+        customerName: order.customerName,
+        lensName: order.lensName,
+        total: order.total,
+        city: order.city,
+        pickupPointAddress: order.pickupPointAddress,
+      });
+    }
+
+    return NextResponse.json({
+      orderId: order.id,
+      displayOrderNumber: order.displayOrderNumber,
+      total: order.total,
+      confirmationType: order.confirmationType,
+      status: order.status,
+    });
   } catch (error) {
     console.error("Order creation error:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json(

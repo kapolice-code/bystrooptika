@@ -10,6 +10,7 @@ import {
   type CatalogCategory,
 } from "@/lib/catalog";
 import { formatPrice } from "@/lib/utils";
+import { LensPriceLabel } from "@/components/LensPriceLabel";
 import { Camera, ChevronDown, ChevronRight, ArrowRight } from "lucide-react";
 
 function LensVisual({ category }: { category: CatalogCategory }) {
@@ -77,11 +78,16 @@ function LensCard({
             </h3>
           </div>
           <span
-            className="text-lg font-bold whitespace-nowrap"
+            className="text-lg font-bold whitespace-nowrap text-right"
             style={{ color: "#0891b2" }}
           >
-            {hasVariants ? "от " : ""}
-            {formatPrice(lens.priceFrom)}
+            <span className="block">
+              {hasVariants ? "от " : ""}
+              {formatPrice(lens.priceFrom)}
+            </span>
+            <span className="block text-[10px] font-medium leading-tight mt-0.5" style={{ color: "#94a3b8" }}>
+              <LensPriceLabel />
+            </span>
           </span>
         </div>
         <p
@@ -161,7 +167,7 @@ export function LensesCatalogPage({ catalog }: { catalog: CatalogData }) {
           Каталог линз
         </h1>
         <p className="mt-3 text-base leading-relaxed" style={{ color: "#64748b" }}>
-          Цены с работой (вставка) и доставкой
+          Все цены указаны за <LensPriceLabel suffix="доставка до пункта выдачи" />
         </p>
       </div>
 

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import {
+  requireAdminApi,
+  isAdminResponse,
+  ORDER_ROLES,
+} from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-audit";
 
 const updateSchema = z.object({
   status: z
@@ -17,9 +23,12 @@ const updateSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ORDER_ROLES });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   const order = await prisma.marketplaceOrder.findUnique({
     where: { id },
@@ -37,6 +46,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireAdminApi(request, { roles: ORDER_ROLES });
+  if (isAdminResponse(auth)) return auth;
+
   const { id } = await params;
   let body: unknown;
   try {
@@ -82,6 +94,8 @@ export async function PATCH(
       statusLogs: { orderBy: { createdAt: "desc" } },
     },
   });
+
+  await logAdminAction(auth.adminUserId, "update", "MarketplaceOrder", id);
 
   return NextResponse.json({ ok: true, order });
 }

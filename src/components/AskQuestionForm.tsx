@@ -86,6 +86,8 @@ export function AskQuestionForm({ onSuccess, compact }: Props) {
         <span className="ask-form__label">Телефон</span>
         <input
           type="tel"
+          inputMode="tel"
+          autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           maxLength={20}
